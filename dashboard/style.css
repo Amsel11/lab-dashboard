@@ -257,6 +257,8 @@ body {
   background: color-mix(in srgb, var(--warn-fg) 12%, transparent);
 }
 .open-title { font-size: 12.5px; font-weight: 700; color: var(--open-fg); display: flex; gap: 6px; align-items: center; }
+.open-note { margin-top: 6px; font-size: 12.5px; line-height: 1.5; color: var(--open-fg); }
+.open-box.urgent .open-note { color: var(--warn-fg); }
 .skill-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .skill-chip {
   font-size: 11.5px; font-weight: 600; color: var(--open-fg);

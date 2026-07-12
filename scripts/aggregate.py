@@ -45,7 +45,8 @@ DEFAULTS: dict[str, object] = {
     "grant": "",
     "collaboration": "",
     "open_to_collaborators": False,
-    "help": "",            # optional override: open | closed | urgent
+    "help": "",            # chip override: open | closed | urgent, OR free text (see below)
+    "help_note": "",       # free text shown in the collaboration box
     "needed_skills": [],
     "slack_channel": "",
     "github_repo": "",
@@ -148,13 +149,24 @@ def normalize(raw: dict, repo: str, now: datetime) -> dict:
     record["open_to_collaborators"] = bool(record["open_to_collaborators"])
     record["deadline"] = deadline_iso(record["deadline"])
 
-    # Collaboration state shown (always) in the card header. An explicit `help:`
-    # value wins; otherwise derive from the open_to_collaborators boolean.
-    record["help"] = str(record.get("help", "")).strip().lower()
-    if record["help"] in ("urgent", "open", "closed"):
-        record["collab_state"] = record["help"]
+    # Collaboration state shown (always) in the card header. `help:` accepts
+    # either one of the three chip keywords, or free text describing what you
+    # need — in which case it's a note and the chip derives from the boolean.
+    record["help"] = str(record.get("help", "")).strip()
+    record["help_note"] = str(record.get("help_note", "")).strip()
+    keyword = record["help"].lower()
+    if keyword in ("urgent", "open", "closed"):
+        record["collab_state"] = keyword
     else:
         record["collab_state"] = "open" if record["open_to_collaborators"] else "closed"
+        if record["help"] and not record["help_note"]:
+            record["help_note"] = record["help"]
+
+    # The note lives in the collaboration box, which only renders when the
+    # project is open/urgent. Don't let it disappear without saying so.
+    if record["help_note"] and record["collab_state"] == "closed":
+        log(f"{repr(record['name'])}: help note set but the project is closed to "
+            f"collaborators, so the note won't render. Set open_to_collaborators: true.")
 
     # Computed / authoritative fields.
     record["github_repo"] = repo

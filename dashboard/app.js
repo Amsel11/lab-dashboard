@@ -131,6 +131,7 @@
       var box = el("div", "open-box" + (collab === "urgent" ? " urgent" : ""));
       box.appendChild(el("div", "open-title",
         collab === "urgent" ? "🚨 Urgently seeking collaborators" : "🤝 Open to collaborators"));
+      if (p.help_note) box.appendChild(el("p", "open-note", p.help_note));
       if (Array.isArray(p.needed_skills) && p.needed_skills.length) {
         var sc = el("div", "skill-chips");
         p.needed_skills.forEach(function (skill) { sc.appendChild(el("span", "skill-chip", skill)); });
