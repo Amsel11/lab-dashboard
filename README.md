@@ -131,6 +131,30 @@ To test the real API path locally, set a token and run without `--local`:
 GITHUB_TOKEN=ghp_xxx python scripts/pull.py
 ```
 
+## Local demo (`dev` branch)
+
+For demoing the board without exposing anything: put project.yaml files in a
+`test/` folder and serve the site on localhost only. Nothing here is pushed —
+`test/` and `_site/` are both gitignored, and the demo never writes to the
+tracked `data/projects.json` or the live site.
+
+```
+test/
+  proj-sepsis/project.yaml       # one folder per project, mirroring real repos
+  proj-healthllm/project.yaml
+```
+
+```bash
+python scripts/demo.py                # build from test/ + serve 127.0.0.1:8000
+python scripts/demo.py --port 9000
+python scripts/demo.py --build-only   # rebuild _site/ without serving
+```
+
+It runs the **real** puller (`pull.py --local test --out _site/data/projects.json`)
+and the **real** frontend, so the demo behaves exactly like production — it just
+reads from disk instead of the GitHub API, needs no token, and binds to
+loopback, so it is unreachable from the network.
+
 ## Optional: weekly Slack digest
 
 `scripts/slack_digest.py` posts a grouped summary to a Slack Incoming Webhook.

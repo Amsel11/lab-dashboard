@@ -14,6 +14,9 @@ Modes:
   python scripts/pull.py                  # API mode (needs $GITHUB_TOKEN)
   python scripts/pull.py --local ../..    # scan sibling folders on disk (no token)
 
+`--out` redirects the board somewhere other than the tracked data/projects.json
+— used by scripts/demo.py so a local demo can never dirty the published board.
+
 Dependencies: Python standard library + pyyaml.
 """
 
@@ -185,10 +188,13 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Rebuild projects.json by pulling project.yaml files")
     parser.add_argument("--local", metavar="ROOT",
                         help="Scan sibling folders under ROOT instead of calling the API")
+    parser.add_argument("--out", metavar="PATH",
+                        help="Write the board here instead of the tracked data/projects.json")
     args = parser.parse_args(argv)
 
     cfg = load_config()
     now = datetime.now(timezone.utc)
+    out_path = Path(args.out) if args.out else aggregate.DEFAULT_DATA
 
     if args.local:
         projects = collect_local(Path(args.local), cfg, now)
@@ -198,14 +204,14 @@ def main(argv: list[str]) -> int:
     projects.sort(key=lambda p: (p.get("name") or "").lower())
 
     # Safety: don't wipe an existing board if a transient error found nothing.
-    if not projects and aggregate.DEFAULT_DATA.is_file():
-        existing = aggregate.load_projects(aggregate.DEFAULT_DATA)
+    if not projects and out_path.is_file():
+        existing = aggregate.load_projects(out_path)
         if existing:
             log(f"found 0 projects but {len(existing)} already on the board; keeping existing (not overwriting).")
             return 0
 
-    aggregate.save_projects(aggregate.DEFAULT_DATA, projects)
-    log(f"rebuilt {aggregate.DEFAULT_DATA} with {len(projects)} project(s).")
+    aggregate.save_projects(out_path, projects)
+    log(f"rebuilt {out_path} with {len(projects)} project(s).")
     return 0
 
 

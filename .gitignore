@@ -4,3 +4,7 @@ __pycache__/
 venv/
 _site/
 .DS_Store
+
+# Local demo input. Holds real project.yaml content from private repos and must
+# never reach this public repo. scripts/demo.py reads from here.
+test/
