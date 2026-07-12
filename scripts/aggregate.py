@@ -87,6 +87,22 @@ def resolve_repo(args: argparse.Namespace, parsed: dict) -> str:
     return str(repo).strip()
 
 
+def clean_list(values) -> list[str]:
+    """Names/skills as clean strings, dropping blanks.
+
+    A bare `-` list item in YAML parses to None, and str(None) is the truthy
+    string "None" — which would otherwise render as a contributor called None.
+    """
+    out: list[str] = []
+    for value in values or []:
+        if value is None:
+            continue
+        text = str(value).strip()
+        if text:
+            out.append(text)
+    return out
+
+
 def to_date(value) -> date | None:
     """Coerce a YAML date/datetime/string into a date, or None if unparseable."""
     if not value:
@@ -127,8 +143,8 @@ def normalize(raw: dict, repo: str, now: datetime) -> dict:
     if record["status"] not in VALID_STATUSES:
         log(f"Unknown status {record['status']!r}; leaving as-is.")
     record["lead"] = str(record.get("lead", "")).strip()
-    record["contributors"] = [str(c).strip() for c in (record["contributors"] or []) if str(c).strip()]
-    record["needed_skills"] = [str(s).strip() for s in (record["needed_skills"] or []) if str(s).strip()]
+    record["contributors"] = clean_list(record["contributors"])
+    record["needed_skills"] = clean_list(record["needed_skills"])
     record["open_to_collaborators"] = bool(record["open_to_collaborators"])
     record["deadline"] = deadline_iso(record["deadline"])
 
