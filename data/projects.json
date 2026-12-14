@@ -26,7 +26,7 @@
     "slack_channel": "project-ehr-fairness",
     "github_repo": "Amsel11/proj-demo-ehr-fairness",
     "collab_state": "open",
-    "last_updated": "2026-12-14T14:52:05+00:00",
+    "last_updated": "2026-12-14T23:07:53+00:00",
     "deadline_soon": false
   },
   {
@@ -48,7 +48,7 @@
     "slack_channel": "",
     "github_repo": "Amsel11/proj-paper-agent",
     "collab_state": "closed",
-    "last_updated": "2026-12-14T14:52:05+00:00",
+    "last_updated": "2026-12-14T23:07:53+00:00",
     "deadline_soon": false
   },
   {
@@ -70,7 +70,7 @@
     "slack_channel": "project-sepsis",
     "github_repo": "Amsel11/proj-demo-sepsis",
     "collab_state": "closed",
-    "last_updated": "2026-12-14T14:52:05+00:00",
+    "last_updated": "2026-12-14T23:07:53+00:00",
     "deadline_soon": false
   },
   {
@@ -96,7 +96,7 @@
     "slack_channel": "project-llm-clinical",
     "github_repo": "Amsel11/proj-demo-healthllm",
     "collab_state": "open",
-    "last_updated": "2026-12-14T14:52:05+00:00",
+    "last_updated": "2026-12-14T23:07:53+00:00",
     "deadline_soon": false
   }
 ]
