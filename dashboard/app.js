@@ -56,8 +56,45 @@
     var hrs = Math.floor(mins / 60);
     if (hrs < 24) return hrs + (hrs === 1 ? " hour ago" : " hours ago");
     var days = Math.floor(hrs / 24);
-    if (days < 30) return days + (days === 1 ? " day ago" : " days ago");
-    return formatDate(String(iso).slice(0, 10));
+    if (days === 1) return "yesterday";
+    if (days < 30) return days + " days ago";
+    var months = Math.round(days / 30.5);
+    if (months < 12) return months + (months === 1 ? " month ago" : " months ago");
+    var years = Math.max(1, Math.round(days / 365));
+    return years + (years === 1 ? " year ago" : " years ago");
+  }
+
+  // ---- activity (last push) ----------------------------------------------
+  var STALE_DAYS = 183; // ~6 months
+
+  function parseTs(iso) {
+    if (!iso) return 0;
+    var t = new Date(iso).getTime();
+    return isNaN(t) ? 0 : t;
+  }
+
+  function activityTime(p) {
+    return parseTs(p.last_activity) || parseTs(p.last_updated);
+  }
+
+  function isStale(p) {
+    var t = parseTs(p.last_activity);
+    return !!t && (Date.now() - t) / 864e5 >= STALE_DAYS;
+  }
+
+  // Newest push first; ties broken by status then name.
+  function byActivity(a, b) {
+    var ta = activityTime(a), tb = activityTime(b);
+    if (ta !== tb) return tb - ta;
+    var sa = STATUS_ORDER.indexOf(a.status), sb = STATUS_ORDER.indexOf(b.status);
+    if (sa !== sb) return sa - sb;
+    return (a.name || "").localeCompare(b.name || "");
+  }
+
+  function staleChip() {
+    var chip = el("span", "stale-chip", "💤 stale");
+    chip.title = "No pushes for over 6 months";
+    return chip;
   }
 
   function collabState(p) {
@@ -151,7 +188,14 @@
     } else {
       foot.appendChild(el("span"));
     }
-    if (p.last_updated) foot.appendChild(el("span", "updated", "updated " + timeAgo(p.last_updated)));
+    var when = p.last_activity ? "last push " + timeAgo(p.last_activity)
+      : p.last_updated ? "updated " + timeAgo(p.last_updated) : "";
+    if (when) {
+      var span = el("span", "updated", when);
+      var d = new Date(p.last_activity || p.last_updated);
+      if (!isNaN(d.getTime())) span.title = d.toLocaleString();
+      foot.appendChild(span);
+    }
     container.appendChild(foot);
   }
 
@@ -165,6 +209,7 @@
     var hMeta = el("div", "head-meta");
     hMeta.appendChild(collabChip(p));
     hMeta.appendChild(el("span", "pill " + status, status));
+    if (isStale(p)) hMeta.appendChild(staleChip());
     head.appendChild(hMeta);
     card.appendChild(head);
 
@@ -199,6 +244,7 @@
     sMeta.appendChild(collabChip(p));
     if (p.deadline_soon) sMeta.appendChild(el("span", "soon-chip", "⏰ soon"));
     sMeta.appendChild(el("span", "pill " + status, status));
+    if (isStale(p)) sMeta.appendChild(staleChip());
     sMeta.appendChild(el("span", "chevron", "▸"));
     summary.appendChild(sMeta);
     card.appendChild(summary);
@@ -239,11 +285,7 @@
     var filter = FILTERS.filter(function (f) { return f.key === state.activeFilter; })[0] || FILTERS[0];
     var visible = state.projects
       .filter(filter.test)
-      .sort(function (a, b) {
-        var sa = STATUS_ORDER.indexOf(a.status), sb = STATUS_ORDER.indexOf(b.status);
-        if (sa !== sb) return sa - sb;
-        return (a.name || "").localeCompare(b.name || "");
-      });
+      .sort(byActivity);
 
     empty.hidden = visible.length !== 0;
     var build = state.view === "grid" ? buildGridCard : buildListCard;
@@ -292,7 +334,9 @@
     fetchFirst(DATA_CANDIDATES).then(function (data) {
       state.projects = Array.isArray(data) ? data : [];
       var n = state.projects.length;
-      statusLine.textContent = n + (n === 1 ? " project" : " projects") + " tracked.";
+      var anyActivity = state.projects.some(function (p) { return p.last_activity; });
+      statusLine.textContent = n + (n === 1 ? " project" : " projects") + " tracked"
+        + (anyActivity ? " · newest push first" : "");
       document.getElementById("footer-meta").textContent =
         "Self-hosted lab dashboard · static site · no external services.";
       render();

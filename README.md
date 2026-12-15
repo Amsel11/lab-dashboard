@@ -65,9 +65,15 @@ slack_channel:               # e.g. project-sepsis (optional)
 github_repo:                 # filled in automatically from the repo it's pulled from
 ```
 
-Two fields are computed automatically: `last_updated` and `deadline_soon`
+Three fields are computed automatically: `last_updated` (board refresh time),
+`last_activity` (the project repo's last push, from the GitHub API — local mode
+approximates it with the newest mtime in the folder), and `deadline_soon`
 (`true` when the deadline is within 30 days and status is `active`/`writing`).
 Empty optional fields (grant, collaboration, venue…) simply don't render.
+
+The board sorts projects by `last_activity` — most recently pushed first — and
+cards show "last push …" in the footer. A project with no push for 6+ months
+gets a **💤 stale** flag on its card.
 
 ## One-time setup
 

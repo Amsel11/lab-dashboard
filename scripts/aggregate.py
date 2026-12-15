@@ -50,6 +50,7 @@ DEFAULTS: dict[str, object] = {
     "needed_skills": [],
     "slack_channel": "",
     "github_repo": "",
+    "last_activity": "",  # repo's last push (set by the puller, not by hand)
 }
 
 
@@ -143,7 +144,10 @@ def normalize(raw: dict, repo: str, now: datetime) -> dict:
     record["status"] = str(record["status"]).strip().lower() or "active"
     if record["status"] not in VALID_STATUSES:
         log(f"Unknown status {record['status']!r}; leaving as-is.")
-    record["lead"] = str(record.get("lead", "")).strip()
+    lead = record.get("lead", "")
+    if isinstance(lead, dict):  # org format: {name: ..., netid: ...}
+        lead = lead.get("name") or lead.get("netid") or ""
+    record["lead"] = str(lead).strip()
     record["contributors"] = clean_list(record["contributors"])
     record["needed_skills"] = clean_list(record["needed_skills"])
     record["open_to_collaborators"] = bool(record["open_to_collaborators"])
@@ -189,6 +193,12 @@ def load_projects(path: Path) -> list[dict]:
 def upsert(projects: list[dict], record: dict) -> list[dict]:
     """Replace the project with the same github_repo, or append it."""
     key = record["github_repo"]
+    # The upsert path has no scan data, so keep the last-push timestamp the
+    # puller already recorded for this repo.
+    if not record.get("last_activity"):
+        old = next((p for p in projects if p.get("github_repo") == key), None)
+        if old and old.get("last_activity"):
+            record["last_activity"] = old["last_activity"]
     out = [p for p in projects if p.get("github_repo") != key]
     out.append(record)
     out.sort(key=lambda p: (p.get("name") or "").lower())

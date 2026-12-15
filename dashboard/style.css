@@ -211,6 +211,11 @@ body {
   color: var(--warn-fg); background: var(--warn-bg);
   border: 1px solid var(--warn-border); border-radius: 0; padding: 2px 8px;
 }
+.stale-chip {
+  font-size: 11px; font-weight: 700; white-space: nowrap;
+  color: var(--text-faint); background: var(--surface-2);
+  border: 1px dashed var(--text-faint); border-radius: 0; padding: 2px 8px;
+}
 
 /* ---------- Card body ---------- */
 .banner {

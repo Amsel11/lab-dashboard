@@ -10,6 +10,10 @@ Discovery (config/sources.yaml):
   - otherwise every repo under `owner:` is scanned, and any that has a root
     project.yaml is included (optionally filtered by `repo_prefix`).
 
+Every pulled record gets `last_activity` — the repo's `pushed_at` from the
+GitHub API (local mode: the newest mtime in the project folder). The dashboard
+sorts cards by it and flags projects with no push for 6+ months as stale.
+
 Modes:
   python scripts/pull.py                  # API mode (needs $GITHUB_TOKEN)
   python scripts/pull.py --local ../..    # scan sibling folders on disk (no token)
@@ -77,15 +81,15 @@ def authenticated_login(token: str) -> str | None:
         return None
 
 
-def list_owner_repos(owner: str, token: str, include_private: bool) -> list[str]:
-    """Return ['owner/name', ...] for repos under `owner`."""
+def list_owner_repos(owner: str, token: str, include_private: bool) -> list[dict]:
+    """Return [{'full_name': 'owner/name', 'pushed_at': iso}, ...] under `owner`."""
     login = authenticated_login(token)
     if login and owner.lower() == login.lower():
         base = f"{API}/user/repos?per_page=100&affiliation=owner"
     else:
         base = f"{API}/orgs/{owner}/repos?per_page=100"
 
-    names: list[str] = []
+    repos: list[dict] = []
     page = 1
     while True:
         url = f"{base}&page={page}"
@@ -103,11 +107,20 @@ def list_owner_repos(owner: str, token: str, include_private: bool) -> list[str]
         for r in data:
             if r.get("private") and not include_private:
                 continue
-            names.append(r["full_name"])
+            repos.append({"full_name": r["full_name"], "pushed_at": r.get("pushed_at") or ""})
         if len(data) < 100:
             break
         page += 1
-    return names
+    return repos
+
+
+def repo_pushed_at(full_name: str, token: str) -> str:
+    """Last-push timestamp for one repo (used when `repos:` is an explicit list)."""
+    try:
+        return gh_get_json(f"{API}/repos/{full_name}", token).get("pushed_at") or ""
+    except (urllib.error.HTTPError, urllib.error.URLError) as exc:
+        log(f"could not fetch last-push for {full_name} ({exc}); leaving empty.")
+        return ""
 
 
 def fetch_project_yaml(full_name: str, token: str) -> str | None:
@@ -145,6 +158,7 @@ def collect_via_api(cfg: dict, now: datetime) -> list[dict]:
         raise SystemExit("Set GITHUB_TOKEN (a PAT with read access to the project repos).")
 
     explicit = cfg.get("repos") or []
+    pushed: dict[str, str] = {}
     if explicit:
         targets = [str(r).strip() for r in explicit if str(r).strip()]
     else:
@@ -153,8 +167,10 @@ def collect_via_api(cfg: dict, now: datetime) -> list[dict]:
             raise SystemExit("config 'owner' not set and GITHUB_REPOSITORY_OWNER missing.")
         include_private = bool(cfg.get("include_private", True))
         prefix = (cfg.get("repo_prefix") or "").strip()
+        repos = list_owner_repos(owner, token, include_private)
+        pushed = {r["full_name"]: r["pushed_at"] for r in repos}
         targets = [
-            full for full in list_owner_repos(owner, token, include_private)
+            full for full in pushed
             if not prefix or full.split("/", 1)[1].startswith(prefix)
         ]
 
@@ -165,9 +181,22 @@ def collect_via_api(cfg: dict, now: datetime) -> list[dict]:
             continue
         rec = record_from_yaml(text, full, now)
         if rec:
+            rec["last_activity"] = pushed.get(full) or repo_pushed_at(full, token)
             projects.append(rec)
-            log(f"pulled {full}")
+            log(f"pulled {full} (last push {rec['last_activity'] or 'unknown'})")
     return projects
+
+
+def local_activity(folder: Path) -> str:
+    """Approximate 'last push' for a local checkout: the newest mtime among the
+    folder and its direct children (a .git directory's mtime moves on commit)."""
+    newest = folder.stat().st_mtime
+    for child in folder.iterdir():
+        try:
+            newest = max(newest, child.stat().st_mtime)
+        except OSError:
+            pass
+    return datetime.fromtimestamp(newest, tz=timezone.utc).isoformat(timespec="seconds")
 
 
 def collect_local(root: Path, cfg: dict, now: datetime) -> list[dict]:
@@ -179,6 +208,7 @@ def collect_local(root: Path, cfg: dict, now: datetime) -> list[dict]:
             continue
         rec = record_from_yaml(f.read_text(encoding="utf-8"), f"{owner}/{child.name}", now)
         if rec:
+            rec["last_activity"] = local_activity(child)
             projects.append(rec)
             log(f"pulled (local) {child.name}")
     return projects
