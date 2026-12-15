@@ -75,6 +75,12 @@ The board sorts projects by `last_activity` — most recently pushed first — a
 cards show "last push …" in the footer. A project with no push for 6+ months
 gets a **💤 stale** flag on its card.
 
+This schema is the lab standard: the internal site
+(internal.nyuolab.org/projects) declares it in its `app/project_files.py` and
+extends it with `actions`, `links`, and netids. Its sync tool lives with it —
+`scripts/sync_project_yaml.py` in `nyuolab/nyuolab-internal` — which pulls
+root `project.yaml` files from the nyuolab org into that site via a PR.
+
 ## One-time setup
 
 ### 1. Push this repo and enable Pages
@@ -114,48 +120,6 @@ That's it. The `pull.yml` workflow runs every 30 minutes, on demand
 
 No workflow file, no secret, nothing to configure in the project repo. Remove
 the `project.yaml` (or the repo) and it drops off the board on the next pull.
-
-## Feed the lab's internal site (nyuolab-internal)
-
-The internal site — internal.nyuolab.org/projects — renders every project from
-three files in its `projects/<slug>/` folder (`github.yaml` auto-collected <
-`summary.yaml` model-written < `project.yaml` human-edited). Its docs say the
-`project.yaml` copies are made by hand today and that "the lab-dashboard
-puller can fill the folder at build time later". `scripts/sync_internal.py`
-is that puller: it scans the **nyuolab org** for root `project.yaml` files
-and opens/updates **one pull request** against `nyuolab/nyuolab-internal`
-landing them at `projects/<slug>/project.yaml`.
-
-Design points:
-
-- **PR-based, never a direct push** — pushes to the internal repo's `main`
-  fire its test → build → deploy pipeline, and the lab's convention is
-  "change it with a pull request". Every sync lands on the `sync/project-yaml`
-  branch; new changes join the PR while it's open.
-- **Verbatim copies.** The internal schema is a superset of this board's
-  (`actions`, `links`, `lead: {name, netid}`), so files are never round-tripped
-  through our normalizer.
-- **Never deletes.** A repo that drops its `project.yaml` keeps its internal
-  copy — it may be intentionally standalone there.
-- **Slug-compatible.** Folders match the internal repo's own
-  `scripts/collect_repos.py` naming, so files land beside the auto-collected
-  `github.yaml` (and a renamed repo is matched to its existing folder, not
-  duplicated).
-
-Run it locally (your `gh` login works if it can read the org and push to
-nyuolab-internal):
-
-```bash
-GITHUB_TOKEN=$(gh auth token) python scripts/sync_internal.py --dry-run
-GITHUB_TOKEN=$(gh auth token) python scripts/sync_internal.py
-```
-
-To run it on a schedule from this repo's Actions: add a secret
-`INTERNAL_SYNC_TOKEN` (a PAT that can read the nyuolab org's repos and push
-branches to `nyuolab/nyuolab-internal`), then uncomment the `schedule:` block
-in `.github/workflows/sync-internal.yml`. Until then the workflow is
-manual-trigger only (**Actions → Sync internal project cards → Run workflow**)
-and exits with instructions if the secret is missing.
 
 ## Test locally (no GitHub, no token)
 
