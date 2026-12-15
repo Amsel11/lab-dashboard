@@ -25,8 +25,9 @@
     ],
     "slack_channel": "project-ehr-fairness",
     "github_repo": "Amsel11/proj-demo-ehr-fairness",
+    "last_activity": "2026-06-09T20:16:38Z",
     "collab_state": "open",
-    "last_updated": "2026-12-14T23:07:53+00:00",
+    "last_updated": "2026-12-15T09:05:23+00:00",
     "deadline_soon": false
   },
   {
@@ -47,8 +48,9 @@
     "needed_skills": [],
     "slack_channel": "",
     "github_repo": "Amsel11/proj-paper-agent",
+    "last_activity": "2026-06-09T20:16:39Z",
     "collab_state": "closed",
-    "last_updated": "2026-12-14T23:07:53+00:00",
+    "last_updated": "2026-12-15T09:05:23+00:00",
     "deadline_soon": false
   },
   {
@@ -69,8 +71,9 @@
     "needed_skills": [],
     "slack_channel": "project-sepsis",
     "github_repo": "Amsel11/proj-demo-sepsis",
+    "last_activity": "2026-06-09T20:16:37Z",
     "collab_state": "closed",
-    "last_updated": "2026-12-14T23:07:53+00:00",
+    "last_updated": "2026-12-15T09:05:23+00:00",
     "deadline_soon": false
   },
   {
@@ -95,8 +98,9 @@
     ],
     "slack_channel": "project-llm-clinical",
     "github_repo": "Amsel11/proj-demo-healthllm",
+    "last_activity": "2026-06-09T20:16:36Z",
     "collab_state": "open",
-    "last_updated": "2026-12-14T23:07:53+00:00",
+    "last_updated": "2026-12-15T09:05:23+00:00",
     "deadline_soon": false
   }
 ]
